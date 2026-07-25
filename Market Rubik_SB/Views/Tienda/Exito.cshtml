@@ -20,8 +20,18 @@
                     <strong class="text-dark fs-5">#@ViewBag.VentaId</strong>
                 </div>
                 <div>
-                    <a asp-action="Index" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold">
+                    <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-bold mb-2">
                         <i class="bi bi-shop me-2"></i> Volver a la Tienda
+                    </a>
+                </div>
+                <hr />
+                <h5 class="fw-bold mb-3">Pagar ahora usando:</h5>
+                <div class="d-flex justify-content-center gap-3">
+                    <a href="@Url.Action("CreatePayPalOrder", "Payment", new { orderId = ViewBag.VentaId })" class="btn btn-warning rounded-pill px-4 py-2 fw-bold shadow-sm">
+                        <i class="bi bi-paypal"></i> PayPal
+                    </a>
+                    <a href="@Url.Action("CreateLink", "Payment", new { orderId = ViewBag.VentaId })" class="btn btn-info rounded-pill px-4 py-2 fw-bold shadow-sm text-white" style="background-color: #f37021; border-color: #f37021;">
+                        <i class="bi bi-phone"></i> PayPhone
                     </a>
                 </div>
             </div>

@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: market_rubik_db
+      POSTGRES_USER: cruduser
+      POSTGRES_PASSWORD: crudpassword123
+    volumes:
+      - postgres_swarm_data:/var/lib/postgresql/data
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@marketrubik.com
+      PGADMIN_DEFAULT_PASSWORD: adminpassword123
+    ports:
+      - "5050:80"
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  ai:
+    image: market_rubik_ai:latest
+    ports:
+      - "5000:5000"
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  web:
+    image: market_rubik_web:latest
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=market_rubik_db;Username=cruduser;Password=crudpassword123
+      - AIService__Url=http://ai:5000
+    ports:
+      - "8080:8080"
+    deploy:
+      replicas: 3
+      restart_policy:
+        condition: on-failure
+
+volumes:
+  postgres_swarm_data:

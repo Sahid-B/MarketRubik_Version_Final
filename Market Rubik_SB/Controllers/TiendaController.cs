@@ -1,23 +1,29 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniMarketApp.Data;
 using MiniMarketApp.Models;
-using System.Text.Json;
+using MiniMarketApp.Services;
 
 namespace MiniMarketApp.Controllers
 {
+    [Authorize]
     public class TiendaController : Controller
     {
         private readonly AppDbContext _context;
+        private readonly IInventoryService _inventoryService;
+        private readonly IAuditService _auditService;
 
-        public TiendaController(AppDbContext context)
+        public TiendaController(AppDbContext context, IInventoryService inventoryService, IAuditService auditService)
         {
             _context = context;
-        }
-
-        private bool SesionActiva()
-        {
-            return !string.IsNullOrEmpty(HttpContext.Session.GetString("Usuario"));
+            _inventoryService = inventoryService;
+            _auditService = auditService;
         }
 
         // Obtener el carrito actual desde la sesión
@@ -37,32 +43,67 @@ namespace MiniMarketApp.Controllers
         }
 
         // GET: Tienda
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? search, string? categoria, int pagina = 1)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
+            const int PageSize = 30;
 
-            // Para evitar duplicados en el catálogo (agrupamos por nombre)
-            var productos = await _context.Productos
-                .Where(p => p.Activo && p.Stock > 0)
-                .OrderBy(p => p.Id)
+            var query = _context.Productos
+                .AsNoTracking()
+                .Include(p => p.Categoria)
+                .Where(p => p.Activo && p.Stock > 0);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var searchLower = search.ToLower();
+                query = query.Where(p =>
+                    p.Nombre.ToLower().Contains(searchLower) ||
+                    (p.Descripcion != null && p.Descripcion.ToLower().Contains(searchLower)));
+            }
+
+            // Filtrar por grupo de categoría (primera palabra del nombre de la categoría)
+            if (!string.IsNullOrWhiteSpace(categoria))
+            {
+                query = query.Where(p => p.Categoria != null && p.Categoria.Nombre.StartsWith(categoria));
+            }
+
+            var totalProductos = await query.CountAsync();
+            var totalPaginas = (int)Math.Ceiling((double)totalProductos / PageSize);
+            pagina = Math.Max(1, Math.Min(pagina, Math.Max(1, totalPaginas)));
+
+            var productos = await query
+                .OrderBy(p => p.Nombre)
+                .Skip((pagina - 1) * PageSize)
+                .Take(PageSize)
                 .ToListAsync();
 
-            var catalogoUnico = productos
-                .GroupBy(p => p.Nombre)
-                .Select(g => g.First())
-                .Take(50) // Mostramos 50 productos para no saturar
+            // Obtener grupos de categorías únicos (la primera palabra del nombre)
+            var todasCategorias = await _context.Categorias
+                .Where(c => c.Activo)
+                .Select(c => c.Nombre)
+                .ToListAsync();
+
+            var gruposCategorias = todasCategorias
+                .Select(n => n.Split(' ')[0])
+                .Distinct()
+                .OrderBy(g => g)
                 .ToList();
 
+            ViewBag.GruposCategorias = gruposCategorias;
+            ViewBag.CurrentSearch = search;
+            ViewBag.CurrentCategoria = categoria;
             ViewBag.CarritoItems = ObtenerCarrito().Sum(c => c.Cantidad);
-            return View(catalogoUnico);
+            ViewBag.PaginaActual = pagina;
+            ViewBag.TotalPaginas = totalPaginas;
+            ViewBag.TotalProductos = totalProductos;
+
+            return View(productos);
         }
 
         // POST: Tienda/AgregarAlCarrito
         [HttpPost]
+        [IgnoreAntiforgeryToken]
         public async Task<IActionResult> AgregarAlCarrito(int productoId)
         {
-            if (!SesionActiva()) return Json(new { success = false, message = "Debe iniciar sesión" });
-
             var producto = await _context.Productos.FindAsync(productoId);
             if (producto == null || !producto.Activo || producto.Stock <= 0)
                 return Json(new { success = false, message = "Producto no disponible" });
@@ -89,14 +130,12 @@ namespace MiniMarketApp.Controllers
             }
 
             GuardarCarrito(carrito);
-            return Json(new { success = true, totalItems = carrito.Sum(c => c.Cantidad) });
+            return Json(new { success = true, totalItems = carrito.Sum(c => c.Cantidad), productoNombre = producto.Nombre });
         }
 
         // GET: Tienda/Carrito
         public IActionResult Carrito()
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-
             var carrito = ObtenerCarrito();
             return View(carrito);
         }
@@ -119,30 +158,22 @@ namespace MiniMarketApp.Controllers
         [HttpPost]
         public async Task<IActionResult> Pagar()
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-
             var carrito = ObtenerCarrito();
             if (!carrito.Any()) return RedirectToAction(nameof(Index));
 
-            var nombreCompleto = HttpContext.Session.GetString("NombreCompleto") ?? "Cliente Anónimo";
-            var nombres = nombreCompleto.Split(' ');
-            var nombre = nombres.Length > 0 ? nombres[0] : nombreCompleto;
-            var apellido = nombres.Length > 1 ? string.Join(" ", nombres.Skip(1)) : "---";
-
-            // Buscar si ya existe este cliente
-            var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.Nombre == nombre && c.Apellido == apellido);
+            var userEmail = User.Identity?.Name ?? "cliente@marketrubik.com";
+            var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.Nombre + "@marketrubik.com" == userEmail || c.Cedula == userEmail);
             if (cliente == null)
             {
-                cliente = new Cliente { Nombre = nombre, Apellido = apellido, Activo = true };
+                cliente = new Cliente { Nombre = User.Identity?.Name ?? "Cliente", Apellido = "Supermarket", Activo = true };
                 _context.Clientes.Add(cliente);
                 await _context.SaveChangesAsync();
             }
 
             decimal subtotal = carrito.Sum(c => c.Subtotal);
-            decimal ivaCalculado = subtotal * 0.15m; // IVA del 15% en Ecuador
+            decimal ivaCalculado = subtotal * 0.15m;
             decimal totalFinal = subtotal + ivaCalculado;
 
-            // Crear la Venta
             var venta = new Venta
             {
                 NumeroVenta = "V-" + DateTime.Now.ToString("yyyyMMddHHmmss"),
@@ -155,33 +186,22 @@ namespace MiniMarketApp.Controllers
                 Activo = true
             };
 
-            _context.Ventas.Add(venta);
-            await _context.SaveChangesAsync(); // Para obtener el VentaId
-
-            // Crear Detalles
             foreach (var item in carrito)
             {
-                var detalle = new DetalleVenta
+                venta.DetallesVenta.Add(new DetalleVenta
                 {
-                    VentaId = venta.Id,
                     ProductoId = item.ProductoId,
                     Cantidad = item.Cantidad,
                     PrecioUnitario = item.Precio
-                };
-                _context.DetallesVenta.Add(detalle);
-
-                // Opcional: Descontar stock
-                var productoDb = await _context.Productos.FindAsync(item.ProductoId);
-                if (productoDb != null)
-                {
-                    productoDb.Stock -= item.Cantidad;
-                }
+                });
             }
 
+            _context.Ventas.Add(venta);
             await _context.SaveChangesAsync();
 
             // Limpiar carrito
             HttpContext.Session.Remove("Carrito");
+            await _auditService.RegistrarAccionAsync("Tienda", "CrearOrden", $"Orden de compra #{venta.Id} creada por ${totalFinal}", userEmail);
 
             return RedirectToAction(nameof(Exito), new { id = venta.Id });
         }
@@ -189,7 +209,6 @@ namespace MiniMarketApp.Controllers
         // GET: Tienda/Exito
         public IActionResult Exito(int id)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             ViewBag.VentaId = id;
             return View();
         }

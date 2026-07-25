@@ -1,8 +1,10 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniMarketApp.Data;
 using MiniMarketApp.Models;
+using Microsoft.EntityFrameworkCore;
+using MiniMarketApp.Data;
 
 namespace MiniMarketApp.Controllers;
 
@@ -41,5 +43,12 @@ public class HomeController : Controller
     public IActionResult Error()
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+    }
+
+    public async Task<IActionResult> ResetDB([FromServices] AppDbContext context)
+    {
+        await context.Database.ExecuteSqlRawAsync("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
+        await context.Database.MigrateAsync();
+        return Content("Base de datos reiniciada exitosamente.");
     }
 }

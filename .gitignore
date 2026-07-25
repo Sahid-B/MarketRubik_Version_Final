@@ -361,3 +361,9 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Secrets
+.env
+appsettings.json
+Market Rubik_SB/appsettings.json
+Market Rubik_SB/.env

@@ -13,34 +13,40 @@ html {
 }
 
 body {
-  margin-bottom: 60px;
   font-family: 'Inter', sans-serif;
   background-color: #f8f9fa;
   color: #2c3e50;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.container-body-wrapper {
+    flex: 1 0 auto;
 }
 
 /* Custom modern aesthetics */
 .card {
     border: none;
-    border-radius: 12px;
+    border-radius: 16px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
 .card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
 }
 
 .btn {
-    border-radius: 8px;
+    border-radius: 10px;
     font-weight: 500;
     transition: all 0.2s;
 }
 
 .btn:hover {
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
@@ -49,15 +55,15 @@ body {
 }
 
 .form-control {
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 0.6rem 1rem;
     border: 1px solid #dee2e6;
 }
 
-/* Navbar gradient */
+/* Navbar gradient azul royal */
 .navbar {
-    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%) !important;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15) !important;
 }
 
 /* Navbar links styling */
@@ -67,7 +73,7 @@ body {
     padding: 0.5rem 1rem !important;
     margin: 0 0.2rem;
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: rgba(255, 255, 255, 0.9) !important;
 }
 
 .nav-link.custom-hover:hover {
@@ -78,11 +84,54 @@ body {
     opacity: 1 !important;
 }
 
-.form-floating > .form-control-plaintext::placeholder, .form-floating > .form-control::placeholder {
-  color: var(--bs-secondary-color);
-  text-align: end;
+/* Hero Banner Azul con texto 100% visible */
+.hero-banner-custom {
+    background: linear-gradient(135deg, #0d6efd 0%, #004085 100%) !important;
+    color: #ffffff !important;
+    border-radius: 24px;
+    box-shadow: 0 12px 35px rgba(13, 110, 253, 0.3) !important;
 }
 
-.form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
-  text-align: start;
+.hero-banner-custom h1, 
+.hero-banner-custom h2, 
+.hero-banner-custom h3, 
+.hero-banner-custom p,
+.hero-banner-custom span {
+    color: #ffffff !important;
+}
+
+/* Banner Chef IA */
+.chef-ia-banner {
+    background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%) !important;
+    color: #ffffff !important;
+    border-radius: 24px;
+}
+
+.chef-ia-banner h1,
+.chef-ia-banner h2,
+.chef-ia-banner h3,
+.chef-ia-banner p {
+    color: #ffffff !important;
+}
+
+/* Categorías destacadas */
+.custom-category-card {
+    transition: all 0.25s ease;
+    border: 1px solid #e9ecef !important;
+    background-color: #ffffff;
+}
+
+.custom-category-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(13, 110, 253, 0.15) !important;
+    border-color: #0d6efd !important;
+}
+
+/* Footer layout fix (Evita superposición) */
+footer.footer {
+    position: relative !important;
+    bottom: auto !important;
+    width: 100%;
+    margin-top: auto;
+    clear: both;
 }

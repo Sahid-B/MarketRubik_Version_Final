@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  postgres_db:
+    image: postgres:16-alpine
+    container_name: market_rubik_db
+    environment:
+      POSTGRES_DB: market_rubik_db
+      POSTGRES_USER: cruduser
+      POSTGRES_PASSWORD: crudpassword123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./Market Rubik_SB/seed_1million.sql:/docker-entrypoint-initdb.d/seed_1million.sql
+    restart: always
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: market_rubik_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@marketrubik.com
+      PGADMIN_DEFAULT_PASSWORD: adminpassword123
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres_db
+    restart: always
+
+  ai_service:
+    build:
+      context: ./ai_service
+      dockerfile: Dockerfile
+    container_name: market_rubik_ai
+    ports:
+      - "5000:5000"
+    restart: always
+
+  web_app:
+    build:
+      context: ./Market Rubik_SB
+      dockerfile: Dockerfile
+    container_name: market_rubik_web
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres_db;Port=5432;Database=market_rubik_db;Username=cruduser;Password=crudpassword123
+      - AIService__Url=http://ai_service:5000
+      - ASPNETCORE_ENVIRONMENT=Production
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres_db
+      - ai_service
+    restart: always
+
+volumes:
+  postgres_data:

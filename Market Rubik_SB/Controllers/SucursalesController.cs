@@ -2,11 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MiniMarketApp.Data;
 using MiniMarketApp.Models;
+using MiniMarketApp.ViewModels;
 
 namespace MiniMarketApp.Controllers
 {
@@ -19,7 +20,7 @@ namespace MiniMarketApp.Controllers
             _context = context;
         }
 
-        // GET: Sucursales
+        // GET: Sucursales (Accesible para todos los usuarios)
         public async Task<IActionResult> Index(int pagina = 1, string buscar = "")
         {
             int tamañoPagina = 20;
@@ -28,8 +29,11 @@ namespace MiniMarketApp.Controllers
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
-            if (!string.IsNullOrEmpty(buscar))
-                consulta = consulta.Where(c => c.Nombre.Contains(buscar) || c.Direccion.Contains(buscar));
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                consulta = consulta.Where(c => EF.Functions.ILike(c.Nombre, $"%{buscar}%") ||
+                                               (c.Direccion != null && EF.Functions.ILike(c.Direccion, $"%{buscar}%")));
+            }
 
             consulta = consulta.OrderBy(c => c.Nombre);
 
@@ -40,7 +44,7 @@ namespace MiniMarketApp.Controllers
                 .Take(tamañoPagina)
                 .ToListAsync();
 
-            ViewBag.Paginacion = new MiniMarketApp.ViewModels.PaginacionViewModel
+            ViewBag.Paginacion = new PaginacionViewModel
             {
                 PaginaActual = pagina,
                 TotalPaginas = (int)Math.Ceiling((double)totalRegistros / tamañoPagina),
@@ -52,39 +56,37 @@ namespace MiniMarketApp.Controllers
             return View(sucursales);
         }
 
-        // GET: Sucursales/Details/5
+        // GET: Sucursales/Details/5 (Accesible para todos los usuarios)
         public async Task<IActionResult> Details(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var sucursal = await _context.Sucursales
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (sucursal == null)
-            {
-                return NotFound();
-            }
+
+            if (sucursal == null) return NotFound();
 
             return View(sucursal);
         }
 
-        // GET: Sucursales/Create
+        // GET: Sucursales/Create (Solo Admin)
+        [Authorize(Roles = "Admin")]
         public IActionResult Create()
         {
             return View();
         }
 
-        // POST: Sucursales/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // POST: Sucursales/Create (Solo Admin)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Nombre,Direccion,Telefono,Activo,FechaCreacion,FechaActualizacion,FechaEliminacion")] Sucursal sucursal)
+        public async Task<IActionResult> Create([Bind("Id,Nombre,Direccion,Telefono")] Sucursal sucursal)
         {
             if (ModelState.IsValid)
             {
+                sucursal.Activo = true;
+                sucursal.FechaCreacion = DateTime.UtcNow;
                 _context.Add(sucursal);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -92,77 +94,62 @@ namespace MiniMarketApp.Controllers
             return View(sucursal);
         }
 
-        // GET: Sucursales/Edit/5
+        // GET: Sucursales/Edit/5 (Solo Admin)
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Edit(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var sucursal = await _context.Sucursales.FindAsync(id);
-            if (sucursal == null)
-            {
-                return NotFound();
-            }
+            if (sucursal == null) return NotFound();
+
             return View(sucursal);
         }
 
-        // POST: Sucursales/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+        // POST: Sucursales/Edit/5 (Solo Admin)
         [HttpPost]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Direccion,Telefono,Activo,FechaCreacion,FechaActualizacion,FechaEliminacion")] Sucursal sucursal)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Direccion,Telefono,Activo,FechaCreacion")] Sucursal sucursal)
         {
-            if (id != sucursal.Id)
-            {
-                return NotFound();
-            }
+            if (id != sucursal.Id) return NotFound();
 
             if (ModelState.IsValid)
             {
                 try
                 {
+                    sucursal.FechaActualizacion = DateTime.UtcNow;
                     _context.Update(sucursal);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!SucursalExists(sucursal.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!SucursalExists(sucursal.Id)) return NotFound();
+                    else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
             return View(sucursal);
         }
 
-        // GET: Sucursales/Delete/5
+        // GET: Sucursales/Delete/5 (Solo Admin)
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> Delete(int? id)
         {
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var sucursal = await _context.Sucursales
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (sucursal == null)
-            {
-                return NotFound();
-            }
+
+            if (sucursal == null) return NotFound();
 
             return View(sucursal);
         }
 
-        // POST: Sucursales/Delete/5
+        // POST: Sucursales/Delete/5 (Solo Admin)
         [HttpPost, ActionName("Delete")]
+        [Authorize(Roles = "Admin")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
@@ -172,9 +159,9 @@ namespace MiniMarketApp.Controllers
                 sucursal.Activo = false;
                 sucursal.FechaEliminacion = DateTime.UtcNow;
                 _context.Update(sucursal);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 

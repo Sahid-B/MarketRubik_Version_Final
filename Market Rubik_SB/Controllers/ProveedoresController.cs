@@ -2,14 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MiniMarketApp.Data;
 using MiniMarketApp.Models;
 using MiniMarketApp.ViewModels;
+
 namespace MiniMarketApp.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ProveedoresController : Controller
     {
         private readonly AppDbContext _context;
@@ -19,24 +21,20 @@ namespace MiniMarketApp.Controllers
             _context = context;
         }
 
-        private bool SesionActiva()
-        {
-            return !string.IsNullOrEmpty(HttpContext.Session.GetString("Usuario"));
-        }
-
         // GET: Proveedores
         public async Task<IActionResult> Index(int pagina = 1, string buscar = "")
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-
             int tamañoPagina = 20;
 
             var consulta = _context.Proveedores
                 .AsNoTracking()
                 .Where(p => p.Activo);
 
-            if (!string.IsNullOrEmpty(buscar))
-                consulta = consulta.Where(p => p.Nombre.Contains(buscar) || p.Contacto.Contains(buscar));
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                consulta = consulta.Where(p => EF.Functions.ILike(p.Nombre, $"%{buscar}%") ||
+                                               (p.Contacto != null && EF.Functions.ILike(p.Contacto, $"%{buscar}%")));
+            }
 
             consulta = consulta.OrderBy(p => p.Nombre);
 
@@ -62,18 +60,13 @@ namespace MiniMarketApp.Controllers
         // GET: Proveedores/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var proveedor = await _context.Proveedores
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (proveedor == null)
-            {
-                return NotFound();
-            }
+
+            if (proveedor == null) return NotFound();
 
             return View(proveedor);
         }
@@ -81,19 +74,18 @@ namespace MiniMarketApp.Controllers
         // GET: Proveedores/Create
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             return View();
         }
 
         // POST: Proveedores/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Nombre,Contacto,Telefono,Correo,Activo,FechaCreacion,FechaActualizacion")] Proveedor proveedor)
+        public async Task<IActionResult> Create([Bind("Id,Nombre,Contacto,Telefono,Correo")] Proveedor proveedor)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             if (ModelState.IsValid)
             {
+                proveedor.Activo = true;
+                proveedor.FechaCreacion = DateTime.UtcNow;
                 _context.Add(proveedor);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -104,49 +96,32 @@ namespace MiniMarketApp.Controllers
         // GET: Proveedores/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var proveedor = await _context.Proveedores.FindAsync(id);
-            if (proveedor == null)
-            {
-                return NotFound();
-            }
+            if (proveedor == null) return NotFound();
             return View(proveedor);
         }
 
         // POST: Proveedores/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Contacto,Telefono,Correo,Activo,FechaCreacion,FechaActualizacion")] Proveedor proveedor)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Contacto,Telefono,Correo,Activo,FechaCreacion")] Proveedor proveedor)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id != proveedor.Id)
-            {
-                return NotFound();
-            }
+            if (id != proveedor.Id) return NotFound();
 
             if (ModelState.IsValid)
             {
                 try
                 {
+                    proveedor.FechaActualizacion = DateTime.UtcNow;
                     _context.Update(proveedor);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!ProveedorExists(proveedor.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!ProveedorExists(proveedor.Id)) return NotFound();
+                    else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
@@ -156,19 +131,13 @@ namespace MiniMarketApp.Controllers
         // GET: Proveedores/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var proveedor = await _context.Proveedores
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (proveedor == null)
-            {
-                return NotFound();
-            }
+
+            if (proveedor == null) return NotFound();
 
             return View(proveedor);
         }
@@ -178,16 +147,15 @@ namespace MiniMarketApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             var proveedor = await _context.Proveedores.FindAsync(id);
             if (proveedor != null)
             {
                 proveedor.Activo = false;
                 proveedor.FechaEliminacion = DateTime.UtcNow;
                 _context.Update(proveedor);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -197,5 +165,3 @@ namespace MiniMarketApp.Controllers
         }
     }
 }
-
-

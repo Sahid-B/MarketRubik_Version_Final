@@ -2,14 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using MiniMarketApp.Data;
 using MiniMarketApp.Models;
 using MiniMarketApp.ViewModels;
+
 namespace MiniMarketApp.Controllers
 {
+    [Authorize(Roles = "Admin")]
     public class ClientesController : Controller
     {
         private readonly AppDbContext _context;
@@ -19,24 +21,21 @@ namespace MiniMarketApp.Controllers
             _context = context;
         }
 
-        private bool SesionActiva()
-        {
-            return !string.IsNullOrEmpty(HttpContext.Session.GetString("Usuario"));
-        }
-
         // GET: Clientes
         public async Task<IActionResult> Index(int pagina = 1, string buscar = "")
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-
             int tamañoPagina = 20;
 
             var consulta = _context.Clientes
                 .AsNoTracking()
                 .Where(c => c.Activo);
 
-            if (!string.IsNullOrEmpty(buscar))
-                consulta = consulta.Where(c => c.Nombre.Contains(buscar) || c.Apellido.Contains(buscar) || c.Cedula.Contains(buscar));
+            if (!string.IsNullOrWhiteSpace(buscar))
+            {
+                consulta = consulta.Where(c => EF.Functions.ILike(c.Nombre, $"%{buscar}%") ||
+                                               EF.Functions.ILike(c.Apellido, $"%{buscar}%") ||
+                                               (c.Cedula != null && EF.Functions.ILike(c.Cedula, $"%{buscar}%")));
+            }
 
             consulta = consulta.OrderBy(c => c.Apellido).ThenBy(c => c.Nombre);
 
@@ -62,18 +61,13 @@ namespace MiniMarketApp.Controllers
         // GET: Clientes/Details/5
         public async Task<IActionResult> Details(int? id)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var cliente = await _context.Clientes
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (cliente == null)
-            {
-                return NotFound();
-            }
+
+            if (cliente == null) return NotFound();
 
             return View(cliente);
         }
@@ -81,19 +75,18 @@ namespace MiniMarketApp.Controllers
         // GET: Clientes/Create
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             return View();
         }
 
         // POST: Clientes/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Nombre,Apellido,Cedula,Telefono,Activo,FechaCreacion,FechaActualizacion")] Cliente cliente)
+        public async Task<IActionResult> Create([Bind("Id,Nombre,Apellido,Cedula,Telefono")] Cliente cliente)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             if (ModelState.IsValid)
             {
+                cliente.Activo = true;
+                cliente.FechaCreacion = DateTime.UtcNow;
                 _context.Add(cliente);
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -104,49 +97,32 @@ namespace MiniMarketApp.Controllers
         // GET: Clientes/Edit/5
         public async Task<IActionResult> Edit(int? id)
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var cliente = await _context.Clientes.FindAsync(id);
-            if (cliente == null)
-            {
-                return NotFound();
-            }
+            if (cliente == null) return NotFound();
             return View(cliente);
         }
 
         // POST: Clientes/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Apellido,Cedula,Telefono,Activo,FechaCreacion,FechaActualizacion")] Cliente cliente)
+        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Apellido,Cedula,Telefono,Activo,FechaCreacion")] Cliente cliente)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id != cliente.Id)
-            {
-                return NotFound();
-            }
+            if (id != cliente.Id) return NotFound();
 
             if (ModelState.IsValid)
             {
                 try
                 {
+                    cliente.FechaActualizacion = DateTime.UtcNow;
                     _context.Update(cliente);
                     await _context.SaveChangesAsync();
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!ClienteExists(cliente.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
+                    if (!ClienteExists(cliente.Id)) return NotFound();
+                    else throw;
                 }
                 return RedirectToAction(nameof(Index));
             }
@@ -156,19 +132,13 @@ namespace MiniMarketApp.Controllers
         // GET: Clientes/Delete/5
         public async Task<IActionResult> Delete(int? id)
         {
-            if (HttpContext.Session.GetString("Rol") != "Admin") return RedirectToAction("Index");
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
-            if (id == null)
-            {
-                return NotFound();
-            }
+            if (id == null) return NotFound();
 
             var cliente = await _context.Clientes
+                .AsNoTracking()
                 .FirstOrDefaultAsync(m => m.Id == id);
-            if (cliente == null)
-            {
-                return NotFound();
-            }
+
+            if (cliente == null) return NotFound();
 
             return View(cliente);
         }
@@ -178,16 +148,15 @@ namespace MiniMarketApp.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(int id)
         {
-            if (!SesionActiva()) return RedirectToAction("Login", "Auth");
             var cliente = await _context.Clientes.FindAsync(id);
             if (cliente != null)
             {
                 cliente.Activo = false;
                 cliente.FechaEliminacion = DateTime.UtcNow;
                 _context.Update(cliente);
+                await _context.SaveChangesAsync();
             }
 
-            await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
@@ -197,5 +166,3 @@ namespace MiniMarketApp.Controllers
         }
     }
 }
-
-

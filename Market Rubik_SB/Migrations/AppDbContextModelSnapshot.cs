@@ -22,6 +22,43 @@ namespace MiniMarketApp.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("MiniMarketApp.Models.AuditLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("EntityName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Timestamp");
+
+                    b.ToTable("AuditLogs");
+                });
+
             modelBuilder.Entity("MiniMarketApp.Models.Categoria", b =>
                 {
                     b.Property<int>("Id")
@@ -38,13 +75,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(250)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -77,13 +114,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -96,7 +133,94 @@ namespace MiniMarketApp.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Apellido");
+
+                    b.HasIndex("Activo", "Cedula");
+
                     b.ToTable("Clientes");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.Compra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("FechaCompra")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal>("Iva")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("NumeroCompra")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<int>("ProveedorId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int?>("SucursalId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProveedorId");
+
+                    b.HasIndex("SucursalId");
+
+                    b.ToTable("Compras");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.DetalleCompra", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CompraId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<decimal>("PrecioCosto")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompraId");
+
+                    b.HasIndex("ProductoId");
+
+                    b.ToTable("DetallesCompra");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.DetalleVenta", b =>
@@ -111,7 +235,7 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("integer");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("PrecioUnitario")
                         .HasColumnType("decimal(10,2)");
@@ -156,13 +280,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -179,6 +303,59 @@ namespace MiniMarketApp.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Empleados");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.MovimientoInventario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaMovimiento")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Observacion")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<int>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Referencia")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("StockAnterior")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StockPosterior")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("SucursalId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TipoMovimiento")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("UsuarioId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SucursalId");
+
+                    b.HasIndex("ProductoId", "FechaMovimiento");
+
+                    b.ToTable("MovimientosInventario");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.Producto", b =>
@@ -200,13 +377,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(250)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -226,7 +403,11 @@ namespace MiniMarketApp.Migrations
 
                     b.HasIndex("CategoriaId");
 
+                    b.HasIndex("Nombre");
+
                     b.HasIndex("ProveedorId");
+
+                    b.HasIndex("Activo", "CategoriaId");
 
                     b.ToTable("Productos");
                 });
@@ -251,13 +432,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(150)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -290,13 +471,13 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -311,6 +492,67 @@ namespace MiniMarketApp.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Sucursales");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.TransaccionPago", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AmountInCents")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ClientTransactionId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("GatewayResponse")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayPalApprovalUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayPalCaptureId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayPalOrderId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayphonePaymentUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("PayphoneTransactionId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("VentaId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientTransactionId");
+
+                    b.HasIndex("PayPalOrderId");
+
+                    b.HasIndex("VentaId");
+
+                    b.ToTable("TransaccionesPago");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.Usuario", b =>
@@ -330,7 +572,7 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<string>("NombreCompleto")
                         .HasMaxLength(100)
@@ -366,16 +608,16 @@ namespace MiniMarketApp.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<DateTime?>("FechaActualizacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaVenta")
-                        .HasColumnType("timestamp with time zone");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<decimal>("Iva")
                         .HasColumnType("decimal(10,2)");
@@ -395,7 +637,47 @@ namespace MiniMarketApp.Migrations
 
                     b.HasIndex("ClienteId");
 
+                    b.HasIndex("Estado");
+
+                    b.HasIndex("Activo", "FechaVenta");
+
                     b.ToTable("Ventas");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.Compra", b =>
+                {
+                    b.HasOne("MiniMarketApp.Models.Proveedor", "Proveedor")
+                        .WithMany()
+                        .HasForeignKey("ProveedorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MiniMarketApp.Models.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId");
+
+                    b.Navigation("Proveedor");
+
+                    b.Navigation("Sucursal");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.DetalleCompra", b =>
+                {
+                    b.HasOne("MiniMarketApp.Models.Compra", "Compra")
+                        .WithMany("DetallesCompra")
+                        .HasForeignKey("CompraId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MiniMarketApp.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Compra");
+
+                    b.Navigation("Producto");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.DetalleVenta", b =>
@@ -417,6 +699,24 @@ namespace MiniMarketApp.Migrations
                     b.Navigation("Venta");
                 });
 
+            modelBuilder.Entity("MiniMarketApp.Models.MovimientoInventario", b =>
+                {
+                    b.HasOne("MiniMarketApp.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MiniMarketApp.Models.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Producto");
+
+                    b.Navigation("Sucursal");
+                });
+
             modelBuilder.Entity("MiniMarketApp.Models.Producto", b =>
                 {
                     b.HasOne("MiniMarketApp.Models.Categoria", "Categoria")
@@ -433,6 +733,17 @@ namespace MiniMarketApp.Migrations
                     b.Navigation("Categoria");
 
                     b.Navigation("Proveedor");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.TransaccionPago", b =>
+                {
+                    b.HasOne("MiniMarketApp.Models.Venta", "Venta")
+                        .WithMany()
+                        .HasForeignKey("VentaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Venta");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.Venta", b =>
@@ -454,6 +765,11 @@ namespace MiniMarketApp.Migrations
             modelBuilder.Entity("MiniMarketApp.Models.Cliente", b =>
                 {
                     b.Navigation("Ventas");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.Compra", b =>
+                {
+                    b.Navigation("DetallesCompra");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.Producto", b =>

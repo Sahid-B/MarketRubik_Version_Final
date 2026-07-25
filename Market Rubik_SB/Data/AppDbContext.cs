@@ -16,6 +16,11 @@ namespace MiniMarketApp.Data
         public DbSet<Empleado> Empleados { get; set; }
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Sucursal> Sucursales { get; set; }
+        public DbSet<TransaccionPago> TransaccionesPago { get; set; }
+        public DbSet<MovimientoInventario> MovimientosInventario { get; set; }
+        public DbSet<Compra> Compras { get; set; }
+        public DbSet<DetalleCompra> DetallesCompra { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -45,11 +50,58 @@ namespace MiniMarketApp.Data
                 .HasForeignKey(d => d.VentaId)
                 .OnDelete(DeleteBehavior.Cascade);
 
+            modelBuilder.Entity<TransaccionPago>()
+                .HasOne(t => t.Venta)
+                .WithMany()
+                .HasForeignKey(t => t.VentaId)
+                .OnDelete(DeleteBehavior.Cascade);
+
             modelBuilder.Entity<DetalleVenta>()
                 .HasOne(d => d.Producto)
                 .WithMany(p => p.DetallesVenta)
                 .HasForeignKey(d => d.ProductoId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<DetalleCompra>()
+                .HasOne(dc => dc.Compra)
+                .WithMany(c => c.DetallesCompra)
+                .HasForeignKey(dc => dc.CompraId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<MovimientoInventario>()
+                .HasOne(m => m.Producto)
+                .WithMany()
+                .HasForeignKey(m => m.ProductoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MovimientoInventario>()
+                .HasOne(m => m.Sucursal)
+                .WithMany()
+                .HasForeignKey(m => m.SucursalId)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            // ─── INDEXACIÓN DE ALTO RENDIMIENTO PARA POSTGRESQL (1,000,000 REGISTROS) ───
+            modelBuilder.Entity<Producto>().HasIndex(p => new { p.Activo, p.CategoriaId });
+            modelBuilder.Entity<Producto>().HasIndex(p => p.Nombre);
+
+            modelBuilder.Entity<Cliente>().HasIndex(c => new { c.Activo, c.Cedula });
+            modelBuilder.Entity<Cliente>().HasIndex(c => c.Apellido);
+
+            modelBuilder.Entity<Venta>().HasIndex(v => new { v.Activo, v.FechaVenta });
+            modelBuilder.Entity<Venta>().HasIndex(v => v.Estado);
+            modelBuilder.Entity<Venta>().HasIndex(v => v.ClienteId);
+
+            modelBuilder.Entity<DetalleVenta>().HasIndex(dv => dv.VentaId);
+            modelBuilder.Entity<DetalleVenta>().HasIndex(dv => dv.ProductoId);
+
+            modelBuilder.Entity<MovimientoInventario>().HasIndex(m => new { m.ProductoId, m.FechaMovimiento });
+            modelBuilder.Entity<MovimientoInventario>().HasIndex(m => m.SucursalId);
+
+            modelBuilder.Entity<TransaccionPago>().HasIndex(t => t.VentaId);
+            modelBuilder.Entity<TransaccionPago>().HasIndex(t => t.ClientTransactionId);
+            modelBuilder.Entity<TransaccionPago>().HasIndex(t => t.PayPalOrderId);
+
+            modelBuilder.Entity<AuditLog>().HasIndex(a => a.Timestamp);
         }
     }
 }

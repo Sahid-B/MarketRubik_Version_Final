@@ -247,5 +247,20 @@ namespace MiniMarketApp.Controllers
             ViewBag.PayPalClientId = _paypalSettings.Value.ClientId;
             return View();
         }
+
+        // GET: Tienda/CancelarCompra/5
+        public async Task<IActionResult> CancelarCompra(int id)
+        {
+            var venta = await _context.Ventas.FindAsync(id);
+            if (venta != null && (venta.Estado == "Pendiente" || venta.Estado == "Creado"))
+            {
+                venta.Estado = "Cancelada";
+                _context.Ventas.Update(venta);
+                await _context.SaveChangesAsync();
+                await _auditService.RegistrarAccionAsync("Tienda", "CancelarOrden", $"Orden de compra #{id} cancelada por el usuario", User.Identity?.Name);
+            }
+            TempData["MensajeAlerta"] = "Compra Cancelada";
+            return RedirectToAction(nameof(Index));
+        }
     }
 }

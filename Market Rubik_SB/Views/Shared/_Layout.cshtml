@@ -80,6 +80,61 @@
         </nav>
     </header>
     <div class="container-body-wrapper">
+        <div class="container mt-3">
+            @{
+                var errorMsg = TempData["Error"] as string;
+                if (errorMsg != null)
+                {
+                    TempData.Remove("Error");
+                    <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm border-0 d-flex align-items-center justify-content-between p-3" role="alert" style="background-color: #fee2e2; color: #dc2626;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                            <strong class="fw-semibold">@errorMsg</strong>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="filter: invert(15%) sepia(95%) saturate(6932%) hue-rotate(354deg) brightness(89%) contrast(92%);"></button>
+                    </div>
+                }
+
+                var errorMsg2 = TempData["ErrorMessage"] as string;
+                if (errorMsg2 != null)
+                {
+                    TempData.Remove("ErrorMessage");
+                    <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm border-0 d-flex align-items-center justify-content-between p-3" role="alert" style="background-color: #fee2e2; color: #dc2626;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                            <strong class="fw-semibold">@errorMsg2</strong>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="filter: invert(15%) sepia(95%) saturate(6932%) hue-rotate(354deg) brightness(89%) contrast(92%);"></button>
+                    </div>
+                }
+
+                var successMsg = TempData["SuccessMessage"] as string;
+                if (successMsg != null)
+                {
+                    TempData.Remove("SuccessMessage");
+                    <div class="alert alert-success alert-dismissible fade show rounded-4 shadow-sm border-0 d-flex align-items-center justify-content-between p-3" role="alert" style="background-color: #dcfce7; color: #16a34a;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check-circle-fill fs-5"></i>
+                            <strong class="fw-semibold">@successMsg</strong>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="filter: invert(34%) sepia(82%) saturate(452%) hue-rotate(94deg) brightness(95%) contrast(89%);"></button>
+                    </div>
+                }
+
+                var alertMsg = TempData["MensajeAlerta"] as string;
+                if (alertMsg != null)
+                {
+                    TempData.Remove("MensajeAlerta");
+                    <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm mb-4 border-0 d-flex align-items-center justify-content-between p-3" role="alert" style="background-color: #fee2e2; color: #dc2626;">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                            <strong class="fw-semibold">@alertMsg</strong>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="filter: invert(15%) sepia(95%) saturate(6932%) hue-rotate(354deg) brightness(89%) contrast(92%);"></button>
+                    </div>
+                }
+            }
+        </div>
         <main role="main" class="pb-5">
             @RenderBody()
         </main>

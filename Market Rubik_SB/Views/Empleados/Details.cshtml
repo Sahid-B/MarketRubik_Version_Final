@@ -1,4 +1,4 @@
-﻿@model MiniMarketApp.Models.Empleado
+@model MiniMarketApp.Models.Empleado
 
 @{
     ViewData["Title"] = "Detalles";
@@ -65,7 +65,7 @@
         <dd class = "col-sm-10">
             @Html.DisplayFor(model => model.FechaEliminacion)
         </dd>
-    </dl></div></div></div></div><div class="text-center mt-3"><a asp-action="Edit" asp-route-id="@Model?.Id"><i class="bi bi-pencil-square"></i> Editar</a> <a asp-action="Index" class="btn btn-secondary mt-3"><i class="bi bi-arrow-left"></i> Volver a la lista</a>
+    </dl></div></div></div></div><div class="text-center mt-3"><a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary rounded-pill px-4 shadow-sm me-2"><i class="bi bi-pencil-square"></i> Editar</a> <a asp-action="Index" class="btn btn-secondary rounded-pill px-4 shadow-sm mt-3"><i class="bi bi-arrow-left"></i> Volver a la lista</a>
 </div>
 
 

@@ -70,12 +70,13 @@ SELECT
 FROM generate_series(1, 2000) s(i);
 
 -- 6. POBLAR CLIENTES (150.000 REGISTROS)
-INSERT INTO "Clientes" ("Nombre", "Apellido", "Cedula", "Telefono", "Activo", "FechaCreacion")
+INSERT INTO "Clientes" ("Nombre", "Apellido", "Cedula", "Telefono", "PuntosAcumulados", "Activo", "FechaCreacion")
 SELECT 
     (ARRAY['Carlos', 'Ana', 'Luis', 'María', 'Jorge', 'Lucía', 'José', 'Carmen', 'Miguel', 'Rosa', 'Pedro', 'Elena', 'Fernando', 'Laura', 'Diego', 'Alejandro', 'Sofía', 'Manuel', 'Isabella', 'David', 'Francisco', 'Beatriz', 'Sebastián', 'Mariana', 'Mateo', 'Camila', 'Daniel', 'Victoria', 'Gabriel', 'Valentina', 'Adrián', 'Natalia', 'Samuel', 'Andrea', 'Joaquín', 'Paula', 'Emmanuel', 'Valeria', 'Agustín', 'Claudia', 'Tomás', 'Daniela', 'Lucas', 'Gabriela', 'Nicolás', 'Emilia', 'Leonardo', 'Renata', 'Santiago', 'Sara'])[floor(random()*50)+1],
     (ARRAY['García', 'Martínez', 'López', 'González', 'Pérez', 'Rodríguez', 'Sánchez', 'Ramírez', 'Cruz', 'Flores', 'Gómez', 'Díaz', 'Reyes', 'Morales', 'Ortiz', 'Castillo', 'Chávez', 'Romero', 'Herrera', 'Medina', 'Vega', 'Guzmán', 'Silva', 'Rojas', 'Mendoza', 'Soto', 'Castro', 'Vargas', 'Suárez', 'Torres', 'Domínguez', 'Vásquez', 'Velasco', 'Paredes', 'Salazar', 'Alarcón', 'Andrade', 'Benítez', 'Bravo', 'Cabrera', 'Campos', 'Cárdenas', 'Carrión', 'Cedeño', 'Delgado', 'Espinoza', 'Figueroa', 'Franco', 'Fuentes', 'Guerrero'])[floor(random()*50)+1],
     lpad((1000000000 + i)::text, 10, '0'),
     '09' || floor(random() * 90000000 + 10000000)::text,
+    0,
     true, NOW() - (floor(random() * 365)::int * INTERVAL '1 day')
 FROM generate_series(1, 150000) s(i);
 
@@ -160,13 +161,14 @@ WHERE c."Id" = dt."CompraId";
 
 -- 10. POBLAR VENTAS (200.000 REGISTROS CON LLAVES FORÁNEAS DINÁMICAS)
 WITH clis AS (SELECT array_agg("Id") AS ids FROM "Clientes")
-INSERT INTO "Ventas" ("NumeroVenta", "ClienteId", "FechaVenta", "Subtotal", "Iva", "Total", "Estado", "Activo", "FechaCreacion")
+INSERT INTO "Ventas" ("NumeroVenta", "ClienteId", "FechaVenta", "Subtotal", "Iva", "Total", "Estado", "PuntosUtilizados", "DescuentoPuntos", "DescuentoPromociones", "Activo", "FechaCreacion")
 SELECT 
     'VNT-' || lpad(i::text, 8, '0'),
     clis.ids[floor(random() * array_length(clis.ids, 1) + 1)],
     NOW() - (floor(random() * 365)::int * INTERVAL '1 day'),
     0, 0, 0,
     (ARRAY['Completada', 'Pendiente', 'Cancelada', 'Entregada'])[floor(random()*4)+1],
+    0, 0, 0,
     true, NOW() - (floor(random() * 365)::int * INTERVAL '1 day')
 FROM generate_series(1, 200000) s(i), clis;
 

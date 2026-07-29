@@ -1,5 +1,5 @@
 @page
-@model Microsoft.AspNetCore.Identity.UI.V5.Pages.Account.Internal.LoginModel
+@model MiniMarketApp.Areas.Identity.Pages.Account.LoginModel
 
 @{
     ViewData["Title"] = "Iniciar Sesión - Supermarket Rubik";
@@ -8,7 +8,7 @@
 <div class="row justify-content-center my-5">
     <div class="col-md-6 col-lg-5">
         <div class="card shadow-lg border-0 rounded-4 overflow-hidden">
-            <div class="card-header bg-gradient text-white text-center py-4" style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);">
+            <div class="card-header bg-primary bg-gradient text-white text-center py-4">
                 <h3 class="fw-bold mb-1"><i class="bi bi-cart3 me-2"></i>Supermarket Rubik</h3>
                 <p class="mb-0 text-white-50 fs-6">Bienvenido de nuevo. Ingresa a tu cuenta.</p>
             </div>
@@ -40,7 +40,7 @@
                         </a>
                     </div>
 
-                    <button id="login-submit" type="submit" class="w-100 btn btn-primary btn-lg rounded-3 fw-bold shadow-sm py-3 mb-3" style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); border: none;">
+                    <button id="login-submit" type="submit" class="w-100 btn btn-primary bg-gradient btn-lg rounded-3 fw-bold shadow-sm py-3 mb-3 border-0">
                         <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar Sesión
                     </button>
                 </form>

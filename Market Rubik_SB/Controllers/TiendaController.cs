@@ -18,12 +18,21 @@ namespace MiniMarketApp.Controllers
         private readonly AppDbContext _context;
         private readonly IInventoryService _inventoryService;
         private readonly IAuditService _auditService;
+        private readonly IPromotionsService _promotionsService;
+        private readonly Microsoft.Extensions.Options.IOptions<MiniMarketApp.Settings.PayPalSettings> _paypalSettings;
 
-        public TiendaController(AppDbContext context, IInventoryService inventoryService, IAuditService auditService)
+        public TiendaController(
+            AppDbContext context, 
+            IInventoryService inventoryService, 
+            IAuditService auditService, 
+            IPromotionsService promotionsService,
+            Microsoft.Extensions.Options.IOptions<MiniMarketApp.Settings.PayPalSettings> paypalSettings)
         {
             _context = context;
             _inventoryService = inventoryService;
             _auditService = auditService;
+            _promotionsService = promotionsService;
+            _paypalSettings = paypalSettings;
         }
 
         // Obtener el carrito actual desde la sesión
@@ -96,6 +105,11 @@ namespace MiniMarketApp.Controllers
             ViewBag.TotalPaginas = totalPaginas;
             ViewBag.TotalProductos = totalProductos;
 
+            var promocionesActivas = await _context.Promociones
+                .Where(p => p.Activo && p.FechaInicio <= DateTime.UtcNow && p.FechaFin >= DateTime.UtcNow)
+                .ToListAsync();
+            ViewBag.Promociones = promocionesActivas;
+
             return View(productos);
         }
 
@@ -134,9 +148,20 @@ namespace MiniMarketApp.Controllers
         }
 
         // GET: Tienda/Carrito
-        public IActionResult Carrito()
+        public async Task<IActionResult> Carrito()
         {
             var carrito = ObtenerCarrito();
+            
+            var detallesVenta = carrito.Select(item => new DetalleVenta
+            {
+                ProductoId = item.ProductoId,
+                Cantidad = item.Cantidad,
+                PrecioUnitario = item.Precio
+            }).ToList();
+            
+            decimal descuentoPromociones = await _promotionsService.CalcularDescuentoPromocionesAsync(detallesVenta);
+            ViewBag.DescuentoPromociones = descuentoPromociones;
+
             return View(carrito);
         }
 
@@ -170,9 +195,26 @@ namespace MiniMarketApp.Controllers
                 await _context.SaveChangesAsync();
             }
 
+            var detallesVenta = carrito.Select(item => new DetalleVenta
+            {
+                ProductoId = item.ProductoId,
+                Cantidad = item.Cantidad,
+                PrecioUnitario = item.Precio
+            }).ToList();
+
             decimal subtotal = carrito.Sum(c => c.Subtotal);
-            decimal ivaCalculado = subtotal * 0.15m;
-            decimal totalFinal = subtotal + ivaCalculado;
+            
+            // 1. Calcular descuentos por promociones
+            decimal descuentoPromociones = await _promotionsService.CalcularDescuentoPromocionesAsync(detallesVenta);
+            
+            decimal baseImponible = Math.Max(0, subtotal - descuentoPromociones);
+            decimal ivaCalculado = baseImponible * 0.15m;
+            decimal totalFinal = baseImponible + ivaCalculado;
+
+            // 2. Asignar puntos ganados al cliente
+            int puntosGanados = _promotionsService.CalcularPuntosGanados(totalFinal);
+            cliente.PuntosAcumulados += puntosGanados;
+            _context.Clientes.Update(cliente);
 
             var venta = new Venta
             {
@@ -180,21 +222,13 @@ namespace MiniMarketApp.Controllers
                 ClienteId = cliente.Id,
                 FechaVenta = DateTime.UtcNow,
                 Subtotal = subtotal,
+                DescuentoPromociones = descuentoPromociones,
                 Iva = ivaCalculado,
                 Total = totalFinal,
                 Estado = "Pendiente",
-                Activo = true
+                Activo = true,
+                DetallesVenta = detallesVenta
             };
-
-            foreach (var item in carrito)
-            {
-                venta.DetallesVenta.Add(new DetalleVenta
-                {
-                    ProductoId = item.ProductoId,
-                    Cantidad = item.Cantidad,
-                    PrecioUnitario = item.Precio
-                });
-            }
 
             _context.Ventas.Add(venta);
             await _context.SaveChangesAsync();
@@ -210,6 +244,7 @@ namespace MiniMarketApp.Controllers
         public IActionResult Exito(int id)
         {
             ViewBag.VentaId = id;
+            ViewBag.PayPalClientId = _paypalSettings.Value.ClientId;
             return View();
         }
     }

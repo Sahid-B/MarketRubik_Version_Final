@@ -36,6 +36,14 @@ namespace MiniMarketApp.Models
         public DateTime? FechaActualizacion { get; set; }
         public DateTime? FechaEliminacion { get; set; }
 
+        public int PuntosUtilizados { get; set; } = 0;
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal DescuentoPuntos { get; set; } = 0;
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal DescuentoPromociones { get; set; } = 0;
+
         public ICollection<DetalleVenta> DetallesVenta { get; set; } = new List<DetalleVenta>();
     }
 }

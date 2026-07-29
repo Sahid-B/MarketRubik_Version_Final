@@ -1,51 +1,125 @@
 version: '3.8'
 
+secrets:
+  db_password:
+    external: true
+
+configs:
+  nginx_conf:
+    file: ./nginx.conf
+
+volumes:
+  postgres_swarm_data:
+  keys_volume:
+
+networks:
+  market_net:
+    driver: overlay
+
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: market_rubik_db
       POSTGRES_USER: cruduser
-      POSTGRES_PASSWORD: crudpassword123
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    ports:
+      - "5433:5432"
     volumes:
       - postgres_swarm_data:/var/lib/postgresql/data
+    secrets:
+      - db_password
+    networks:
+      - market_net
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cruduser -d market_rubik_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   pgadmin:
     image: dpage/pgadmin4:latest
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@marketrubik.com
-      PGADMIN_DEFAULT_PASSWORD: adminpassword123
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/db_password
     ports:
-      - "5050:80"
+      - "5051:80"
+    secrets:
+      - db_password
+    networks:
+      - market_net
     deploy:
       replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
 
   ai:
     image: market_rubik_ai:latest
-    ports:
-      - "5000:5000"
+    networks:
+      - market_net
     deploy:
-      replicas: 2
+      replicas: 1
       restart_policy:
-        condition: on-failure
+        condition: any
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  worker:
+    image: alpine:latest
+    command: ["sh", "-c", "echo 'Trabajador de correo simulado iniciado'; while true; do sleep 3600; done"]
+    networks:
+      - market_net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
 
   web:
     image: market_rubik_web:latest
     environment:
-      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=market_rubik_db;Username=cruduser;Password=crudpassword123
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=market_rubik_db;Username=cruduser;Password=PASSWORD_PLACEHOLDER
       - AIService__Url=http://ai:5000
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:8080
+      - Ollama__Url=http://host.docker.internal:11434
+      - Ollama__Model=qwen2.5:0.5b
+      # Google OAuth
+      - Authentication__Google__ClientId=402951894120-f8r6b9uh156mhkb5sbqpb4kvun5tldg1.apps.googleusercontent.com
+      - Authentication__Google__ClientSecret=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
+      # Email SMTP
+      - EmailSettings__SenderName=Supermarket Rubik
+      - EmailSettings__SenderEmail=sahibosq@gmail.com
+      - EmailSettings__SmtpServer=smtp.gmail.com
+      - EmailSettings__SmtpPort=587
+      - EmailSettings__Password=senv jciz lbmu lpnm
+      # PayPal Sandbox
+      - PayPal__ClientId=BAAXmSwtEJ5RcOx50AvDxneC8i1nOfNyhOJvXJ3XuFp2AzjeBgfUwoEtJC1IgyVXEftVqrbXyf3ejNlLIs
+      - PayPal__ClientSecret=EEf1B2mF75O9dDKd1DnATJzNQZzTJP-hH2s8DivBMB-4JVJWTUryriICYM1oHRFUOoROFMn78q2FDwwU
+      - PayPal__BaseUrl=https://api-m.sandbox.paypal.com
+      - PayPal__ReturnUrl=http://localhost:8080/Payment/Success
+      - PayPal__CancelUrl=http://localhost:8080/Payment/Cancel
+      # PayPhone
+      - PayPhone__Token=bQTFHNdMD8DvuhcAb24qb74RD_cjwU74p4bLXLqvOqerHr3yleOWK6tKvitm6Ahvs3CBcuomFMEShgxBoU2nMn_Mgkt6cNBP4Qi9BmkS5tOKA3-7HfygUzjrBD4oXjTC97bg387_vtAxxgx-CMKIr-nTHoudBA2sC27oHJZNcY8BD5_nF9tjVXGEGDKECEh7LLPHccDNqrtbEjMnvWvi-BgR_aTrpXVhKDrxcAQ3cwIaTJ5GBwpdyQ6Nco-eQlytfh2wE8QD4M7XE3_bVXpem4W7iBiOTE-GG2mH8ahsQOd-cjHYc7GboYJVI405Z9Om9HC40YCRJlfKbXpnbbq4MZkoUBo
+      - PayPhone__StoreId=6LfFDmcN0asFJkRypVA
+    secrets:
+      - db_password
     ports:
-      - "8080:8080"
+      - "9090:8080"
+    volumes:
+      - keys_volume:/app/keys
+    networks:
+      - market_net
     deploy:
       replicas: 3
       restart_policy:
-        condition: on-failure
+        condition: any
 
-volumes:
-  postgres_swarm_data:
+

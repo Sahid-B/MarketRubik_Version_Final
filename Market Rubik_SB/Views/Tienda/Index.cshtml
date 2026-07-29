@@ -112,6 +112,26 @@
         </form>
     </div>
 
+    <!-- PROMOCIONES BANNER -->
+    @if (ViewBag.Promociones != null && ((IEnumerable<MiniMarketApp.Models.Promocion>)ViewBag.Promociones).Any())
+    {
+        var promos = (IEnumerable<MiniMarketApp.Models.Promocion>)ViewBag.Promociones;
+        <div class="alert alert-warning shadow-sm border-warning rounded-4 mb-4 d-flex align-items-center" style="background: linear-gradient(to right, #fffbeb, #fef3c7);">
+            <div class="bg-warning text-dark rounded-circle p-2 me-3 shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                <i class="bi bi-tag-fill fs-4"></i>
+            </div>
+            <div>
+                <h5 class="fw-bold mb-1 text-dark">¡Ofertas Especiales Activas!</h5>
+                <ul class="mb-0 ps-3 text-dark fw-medium" style="font-size: 0.95rem;">
+                @foreach(var promo in promos)
+                {
+                    <li><strong>@promo.Nombre:</strong> Descuento del @promo.ValorDescuento@(promo.TipoDescuento == "Porcentaje" ? "%" : "$") en @(promo.ProductoId != null ? "productos seleccionados" : (promo.CategoriaId != null ? "una categoría específica" : "tus compras")).</li>
+                }
+                </ul>
+            </div>
+        </div>
+    }
+
     <!-- INFO RESULTADOS -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div class="d-flex align-items-center gap-2 flex-wrap">

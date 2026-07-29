@@ -2,8 +2,10 @@
 @{
     ViewData["Title"] = "Mi Carrito";
     decimal subtotal = Model.Sum(i => i.Subtotal);
-    decimal iva = subtotal * 0.15m;
-    decimal total = subtotal + iva;
+    decimal descuentoPromociones = ViewBag.DescuentoPromociones ?? 0m;
+    decimal baseImponible = Math.Max(0, subtotal - descuentoPromociones);
+    decimal iva = baseImponible * 0.15m;
+    decimal total = baseImponible + iva;
 }
 
 <div class="container mt-4">
@@ -78,6 +80,13 @@
                             <span class="text-muted">Subtotal</span>
                             <span class="fw-bold">@subtotal.ToString("C")</span>
                         </div>
+                        @if (descuentoPromociones > 0)
+                        {
+                            <div class="d-flex justify-content-between mb-3 text-success">
+                                <span><i class="bi bi-tag-fill"></i> Descuentos</span>
+                                <span class="fw-bold">-@descuentoPromociones.ToString("C")</span>
+                            </div>
+                        }
                         <div class="d-flex justify-content-between mb-3">
                             <span class="text-muted">IVA (15%)</span>
                             <span class="fw-bold">@iva.ToString("C")</span>

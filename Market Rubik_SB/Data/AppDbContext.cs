@@ -21,6 +21,7 @@ namespace MiniMarketApp.Data
         public DbSet<Compra> Compras { get; set; }
         public DbSet<DetalleCompra> DetallesCompra { get; set; }
         public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<Promocion> Promociones { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -102,6 +103,8 @@ namespace MiniMarketApp.Data
             modelBuilder.Entity<TransaccionPago>().HasIndex(t => t.PayPalOrderId);
 
             modelBuilder.Entity<AuditLog>().HasIndex(a => a.Timestamp);
+
+            modelBuilder.Entity<Promocion>().HasIndex(p => new { p.Activo, p.FechaInicio, p.FechaFin });
         }
     }
 }

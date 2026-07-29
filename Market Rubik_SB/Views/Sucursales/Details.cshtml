@@ -37,6 +37,6 @@
 </div>
 
 <div class="mt-3">
-    @if (Context.Session.GetString("Rol") == "Admin") { <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary rounded-pill px-4"><i class="bi bi-pencil-square"></i> Editar</a> }
+    @if (User.IsInRole("Admin")) { <a asp-action="Edit" asp-route-id="@Model?.Id" class="btn btn-primary rounded-pill px-4 shadow-sm me-2"><i class="bi bi-pencil-square"></i> Editar</a> }
     <a asp-action="Index" class="btn btn-secondary rounded-pill px-4 ms-2"><i class="bi bi-arrow-left"></i> Volver a la lista</a>
 </div>

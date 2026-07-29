@@ -118,6 +118,61 @@
                 </div>
             </div>
         </div>
+        <!-- 11 -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 rounded-4 card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 text-secondary mb-3"><i class="bi bi-wallet2"></i></div>
+                    <h5 class="card-title fw-bold">Pagos por Pasarela</h5>
+                    <p class="card-text text-muted">Transacciones y montos por cada pasarela.</p>
+                    <a asp-action="PagosPorPasarela" class="btn btn-outline-secondary rounded-pill w-100 mt-2">Ver Reporte</a>
+                </div>
+            </div>
+        </div>
+        <!-- 12 -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 rounded-4 card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 text-info mb-3"><i class="bi bi-shield-check"></i></div>
+                    <h5 class="card-title fw-bold">Estados de Pagos</h5>
+                    <p class="card-text text-muted">Conteo de pagos aprobados y cancelados.</p>
+                    <a asp-action="PagosPorEstado" class="btn btn-outline-info rounded-pill w-100 mt-2">Ver Reporte</a>
+                </div>
+            </div>
+        </div>
+        <!-- 13 -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 rounded-4 card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 text-warning mb-3"><i class="bi bi-arrow-left-right"></i></div>
+                    <h5 class="card-title fw-bold">Mov. Inventario</h5>
+                    <p class="card-text text-muted">Historial de entradas y salidas de stock.</p>
+                    <a asp-action="MovimientosPorTipo" class="btn btn-outline-warning rounded-pill w-100 mt-2">Ver Reporte</a>
+                </div>
+            </div>
+        </div>
+        <!-- 14 -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 rounded-4 card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 text-success mb-3"><i class="bi bi-cart-check-fill"></i></div>
+                    <h5 class="card-title fw-bold">Compras a Prov.</h5>
+                    <p class="card-text text-muted">Historial de abastecimiento por proveedor.</p>
+                    <a asp-action="ComprasPorProveedor" class="btn btn-outline-success rounded-pill w-100 mt-2">Ver Reporte</a>
+                </div>
+            </div>
+        </div>
+        <!-- 15 -->
+        <div class="col">
+            <div class="card h-100 shadow-sm border-0 rounded-4 card-hover">
+                <div class="card-body text-center p-4">
+                    <div class="display-4 text-danger mb-3"><i class="bi bi-journal-code"></i></div>
+                    <h5 class="card-title fw-bold">Auditoría del Sist.</h5>
+                    <p class="card-text text-muted">Acciones críticas y trazabilidad en el sistema.</p>
+                    <a asp-action="AuditoriaPorAccion" class="btn btn-outline-danger rounded-pill w-100 mt-2">Ver Reporte</a>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -127,5 +182,6 @@
     box-shadow: 0 10px 20px rgba(0,0,0,0.1) !important;
 }
 </style>
+
 
 

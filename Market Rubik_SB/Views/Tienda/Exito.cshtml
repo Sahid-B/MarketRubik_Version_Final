@@ -26,11 +26,11 @@
                 </div>
                 <hr />
                 <h5 class="fw-bold mb-3">Pagar ahora usando:</h5>
-                <div class="d-flex justify-content-center gap-3">
-                    <a href="@Url.Action("CreatePayPalOrder", "Payment", new { orderId = ViewBag.VentaId })" class="btn btn-warning rounded-pill px-4 py-2 fw-bold shadow-sm">
-                        <i class="bi bi-paypal"></i> PayPal
-                    </a>
-                    <a href="@Url.Action("CreateLink", "Payment", new { orderId = ViewBag.VentaId })" class="btn btn-info rounded-pill px-4 py-2 fw-bold shadow-sm text-white" style="background-color: #f37021; border-color: #f37021;">
+                <div class="d-flex flex-column align-items-center justify-content-center gap-3 w-100">
+                    <!-- Contenedor del Botón Embebido de PayPal -->
+                    <div id="paypal-button-container" class="w-100" style="max-width: 300px; z-index: 1; position: relative;"></div>
+
+                    <a href="@Url.Action("CreateLink", "Payment", new { orderId = ViewBag.VentaId })" class="btn btn-info rounded-pill px-4 py-2 fw-bold shadow-sm text-white w-100" style="max-width: 300px; background-color: #f37021; border-color: #f37021;">
                         <i class="bi bi-phone"></i> PayPhone
                     </a>
                 </div>
@@ -38,3 +38,73 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+@if (!string.IsNullOrEmpty(ViewBag.PayPalClientId as string) && ViewBag.PayPalClientId != "sb")
+{
+    <script src="https://www.paypal.com/sdk/js?client-id=@ViewBag.PayPalClientId&currency=USD" onerror="onPayPalSdkError()"></script>
+    <script>
+        function onPayPalSdkError() {
+            document.getElementById('paypal-button-container').innerHTML =
+                '<p class="text-danger small">No se pudo cargar PayPal. Intenta recargando la página.</p>';
+        }
+
+        if (typeof paypal !== 'undefined') {
+            paypal.Buttons({
+                style: {
+                    layout: 'vertical',
+                    color:  'gold',
+                    shape:  'pill',
+                    label:  'paypal'
+                },
+                createOrder: function(data, actions) {
+                    return fetch('/Payment/CreatePayPalOrderApi?orderId=@ViewBag.VentaId', {
+                        method: 'post'
+                    }).then(function(res) {
+                        return res.json();
+                    }).then(function(orderData) {
+                        if (orderData.error) {
+                            alert("Error: " + orderData.error);
+                            throw new Error(orderData.error);
+                        }
+                        return orderData.id;
+                    });
+                },
+                onApprove: function(data, actions) {
+                    return fetch('/Payment/SuccessApi?token=' + data.orderID, {
+                        method: 'post'
+                    }).then(function(res) {
+                        return res.json();
+                    }).then(function(orderData) {
+                        if (orderData.paymentId) {
+                            window.location.href = '/Payment/Details/' + orderData.paymentId;
+                        } else {
+                            alert("Hubo un error al confirmar el pago.");
+                        }
+                    });
+                },
+                onCancel: function(data) {
+                    window.location.href = '/Payment/Cancel?token=' + data.orderID;
+                },
+                onError: function(err) {
+                    console.error(err);
+                    document.getElementById('paypal-button-container').innerHTML =
+                        '<p class="text-danger small">Error en PayPal. Por favor usa PayPhone.</p>';
+                }
+            }).render('#paypal-button-container');
+        } else {
+            document.addEventListener('DOMContentLoaded', function() {
+                document.getElementById('paypal-button-container').innerHTML =
+                    '<p class="text-danger small">No se pudo cargar PayPal. Recarga la página.</p>';
+            });
+        }
+    </script>
+}
+else
+{
+    <script>
+        document.getElementById('paypal-button-container').innerHTML =
+            '<p class="text-muted small">PayPal no disponible en esta sesión.</p>';
+    </script>
+}
+}

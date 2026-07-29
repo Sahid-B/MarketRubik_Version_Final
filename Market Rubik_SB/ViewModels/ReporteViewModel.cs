@@ -73,4 +73,36 @@ namespace MiniMarketApp.ViewModels
         public int TotalVentasUltimoMes { get; set; }
         public decimal TotalIngresosUltimoMes { get; set; }
     }
+
+    public class PagosPorPasarelaDto
+    {
+        public string Pasarela { get; set; } = string.Empty;
+        public int CantidadPagos { get; set; }
+        public decimal TotalRecaudado { get; set; }
+    }
+
+    public class PagosPorEstadoDto
+    {
+        public string Estado { get; set; } = string.Empty;
+        public int CantidadPagos { get; set; }
+    }
+
+    public class MovimientosPorTipoDto
+    {
+        public string TipoMovimiento { get; set; } = string.Empty;
+        public int CantidadMovimientos { get; set; }
+    }
+
+    public class ComprasPorProveedorDto
+    {
+        public string Proveedor { get; set; } = string.Empty;
+        public int CantidadCompras { get; set; }
+        public decimal TotalInvertido { get; set; }
+    }
+
+    public class AuditoriaPorAccionDto
+    {
+        public string Accion { get; set; } = string.Empty;
+        public int CantidadEventos { get; set; }
+    }
 }

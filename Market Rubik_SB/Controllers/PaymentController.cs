@@ -43,6 +43,29 @@ namespace MiniMarketApp.Controllers
             }
         }
 
+        [HttpPost]
+        public async Task<IActionResult> CreatePayPalOrderApi(int orderId)
+        {
+            try
+            {
+                var payment = await _paymentService.IniciarPagoAsync(orderId, "PayPal");
+                return Json(new { id = payment.PayPalOrderId });
+            }
+            catch (System.Exception ex)
+            {
+                return BadRequest(new { error = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SuccessApi(string token)
+        {
+            if (string.IsNullOrWhiteSpace(token)) return BadRequest();
+            var payment = await _paymentService.ConfirmarPagoPayPalAsync(token);
+            if (payment == null) return NotFound();
+            return Json(new { paymentId = payment.Id });
+        }
+
         public async Task<IActionResult> Success(string token)
         {
             if (string.IsNullOrWhiteSpace(token))

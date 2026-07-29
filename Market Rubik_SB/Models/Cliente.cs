@@ -29,6 +29,8 @@ namespace MiniMarketApp.Models
         public DateTime? FechaActualizacion { get; set; }
         public DateTime? FechaEliminacion { get; set; }
 
+        public int PuntosAcumulados { get; set; } = 0;
+
         public ICollection<Venta> Ventas { get; set; } = new List<Venta>();
     }
 }

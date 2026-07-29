@@ -127,6 +127,9 @@ namespace MiniMarketApp.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<int>("PuntosAcumulados")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -412,6 +415,56 @@ namespace MiniMarketApp.Migrations
                     b.ToTable("Productos");
                 });
 
+            modelBuilder.Entity("MiniMarketApp.Models.Promocion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("CantidadMinima")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("CategoriaId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("FechaFin")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("FechaInicio")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("ProductoId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TipoDescuento")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<decimal>("ValorDescuento")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoriaId");
+
+                    b.HasIndex("ProductoId");
+
+                    b.HasIndex("Activo", "FechaInicio", "FechaFin");
+
+                    b.ToTable("Promociones");
+                });
+
             modelBuilder.Entity("MiniMarketApp.Models.Proveedor", b =>
                 {
                     b.Property<int>("Id")
@@ -602,6 +655,12 @@ namespace MiniMarketApp.Migrations
                     b.Property<int>("ClienteId")
                         .HasColumnType("integer");
 
+                    b.Property<decimal>("DescuentoPromociones")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<decimal>("DescuentoPuntos")
+                        .HasColumnType("decimal(10,2)");
+
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -626,6 +685,9 @@ namespace MiniMarketApp.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<int>("PuntosUtilizados")
+                        .HasColumnType("integer");
 
                     b.Property<decimal>("Subtotal")
                         .HasColumnType("decimal(10,2)");
@@ -733,6 +795,21 @@ namespace MiniMarketApp.Migrations
                     b.Navigation("Categoria");
 
                     b.Navigation("Proveedor");
+                });
+
+            modelBuilder.Entity("MiniMarketApp.Models.Promocion", b =>
+                {
+                    b.HasOne("MiniMarketApp.Models.Categoria", "Categoria")
+                        .WithMany()
+                        .HasForeignKey("CategoriaId");
+
+                    b.HasOne("MiniMarketApp.Models.Producto", "Producto")
+                        .WithMany()
+                        .HasForeignKey("ProductoId");
+
+                    b.Navigation("Categoria");
+
+                    b.Navigation("Producto");
                 });
 
             modelBuilder.Entity("MiniMarketApp.Models.TransaccionPago", b =>

@@ -11,8 +11,7 @@ namespace MiniMarketApp.Controllers;
 public class HomeController : Controller
 {
     private readonly AppDbContext _context;
-
-    public HomeController(AppDbContext context)
+    public HomeController(AppDbContext context)
     {
         _context = context;
     }
@@ -26,6 +25,13 @@ public class HomeController : Controller
             .OrderByDescending(p => p.Id)
             .Take(4)
             .ToListAsync();
+
+        // Obtener Promociones Activas
+        var ahora = DateTime.UtcNow;
+        var promocionesActivas = await _context.Promociones
+            .Where(p => p.Activo && p.FechaInicio <= ahora && p.FechaFin >= ahora)
+            .ToListAsync();
+        ViewBag.Promociones = promocionesActivas;
 
         // Algunas estadísticas básicas para el dashboard
         ViewBag.TotalClientes = await _context.Clientes.CountAsync(c => c.Activo);
